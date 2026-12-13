@@ -15,10 +15,11 @@ app.get("/api/status/readyz", (req, res) => {
 });
 
 const proxies = {};
+const agentProxies = {};
 
 function getProxy(sandboxId) {
   if (!proxies[sandboxId]) {
-    const target = `http://sandbox-service-${sandboxId}:80`;
+    const target = `http://sandbox-service-${sandboxId}`;
 
     proxies[sandboxId] = createProxyMiddleware({
       target,
@@ -30,6 +31,20 @@ function getProxy(sandboxId) {
   return proxies[sandboxId];
 }
 
+function getAgentProxy(sandboxId) {
+  if (!agentProxies[sandboxId]) {
+    const target = `http://sandbox-service-${sandboxId}:3000`;
+
+    agentProxies[sandboxId] = createProxyMiddleware({
+      target,
+      changeOrigin: false,
+      ws: true,
+    });
+  }
+
+  return agentProxies[sandboxId];
+}
+
 app.use((req, res, next) => {
   const host = req.headers.host?.split(":")[0];
 
@@ -37,9 +52,23 @@ app.use((req, res, next) => {
     return res.status(400).send("Missing host header");
   }
 
-  const sandboxId = host.split(".")[0];
+  const parts = host.split(".");
+  const sandboxId = parts[0];
+  const subdomain = parts[1];
 
-  return getProxy(sandboxId)(req, res, next);
+  if (!sandboxId || !subdomain) {
+    return res.status(400).send("Invalid hostname");
+  }
+
+  if (subdomain === "agent") {
+    return getAgentProxy(sandboxId)(req, res, next);
+  }
+
+  if (subdomain === "preview") {
+    return getProxy(sandboxId)(req, res, next);
+  }
+
+  return res.status(404).send("Unknown subdomain");
 });
 
 export default app;

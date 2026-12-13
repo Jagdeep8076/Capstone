@@ -1,7 +1,6 @@
 import { k8sCoreV1Api } from "./config.js";
 
 export async function createPod(sandboxId) {
-
     const podManifest = {
         metadata: {
             name: `sandbox-pod-${sandboxId}`,
@@ -12,16 +11,23 @@ export async function createPod(sandboxId) {
         },
 
         spec: {
+            volumes: [
+                {
+                    name: "workspace_volume",
+                    emptyDir: {}
+                }
+            ],
+
             containers: [
                 {
+                    name: "sandbox-container",
                     image: "template",
                     imagePullPolicy: "IfNotPresent",
-                    name: "sandbox-container",
 
                     ports: [
                         {
                             containerPort: 5173,
-                            name: "http"
+                            name: "frontend"
                         }
                     ],
 
@@ -32,9 +38,47 @@ export async function createPod(sandboxId) {
                         },
                         requests: {
                             cpu: "250m",
-                            memory: "50Mi"
+                            memory: "500Mi"
                         }
-                    }
+                    },
+
+                    volumeMounts: [
+                        {
+                            name: "workspace_volume",
+                            mountPath: "/workspace"
+                        }
+                    ]
+                },
+
+                {
+                    name: "agent-container",
+                    image: "agent:latest",
+                    imagePullPolicy: "IfNotPresent",
+
+                    ports: [
+                        {
+                            containerPort: 3000,
+                            name: "agent"
+                        }
+                    ],
+
+                    resources: {
+                        limits: {
+                            cpu: "500m",
+                            memory: "1Gi"
+                        },
+                        requests: {
+                            cpu: "250m",
+                            memory: "500Mi"
+                        }
+                    },
+
+                    volumeMounts: [
+                        {
+                            name: "workspace_volume",
+                            mountPath: "/workspace"
+                        }
+                    ]
                 }
             ]
         }
