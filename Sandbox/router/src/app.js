@@ -6,24 +6,28 @@ const app = express();
 
 app.use(morgan("combined"));
 
+// Health Check
 app.get("/api/status/healthz", (req, res) => {
   res.status(200).json({ status: "Okay" });
 });
 
+// Readiness Check
 app.get("/api/status/readyz", (req, res) => {
   res.status(200).json({ status: "ready" });
 });
 
+// Proxy Cache
 const proxies = {};
 const agentProxies = {};
 
+// Preview Proxy
 function getProxy(sandboxId) {
   if (!proxies[sandboxId]) {
-    const target = `http://sandbox-service-${sandboxId}`;
+    const target = `http://sandbox-service-${sandboxId}:80`;
 
     proxies[sandboxId] = createProxyMiddleware({
       target,
-      changeOrigin: false,
+      changeOrigin: true,
       ws: true,
     });
   }
@@ -31,13 +35,14 @@ function getProxy(sandboxId) {
   return proxies[sandboxId];
 }
 
+// Agent Proxy
 function getAgentProxy(sandboxId) {
   if (!agentProxies[sandboxId]) {
     const target = `http://sandbox-service-${sandboxId}:3000`;
 
     agentProxies[sandboxId] = createProxyMiddleware({
       target,
-      changeOrigin: false,
+      changeOrigin: true,
       ws: true,
     });
   }
@@ -45,6 +50,7 @@ function getAgentProxy(sandboxId) {
   return agentProxies[sandboxId];
 }
 
+// Host Based Routing
 app.use((req, res, next) => {
   const host = req.headers.host?.split(":")[0];
 
@@ -53,6 +59,7 @@ app.use((req, res, next) => {
   }
 
   const parts = host.split(".");
+
   const sandboxId = parts[0];
   const subdomain = parts[1];
 
