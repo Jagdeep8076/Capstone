@@ -28,4 +28,4 @@ coverage/
 
 # Temporary files
 *.tmp
-*.temp
+*.temp/sandbox-v2.tar
