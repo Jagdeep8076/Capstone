@@ -9,7 +9,9 @@ const WORKING_DIR = "/workspace";
 const app = express();
 
 app.use(morgan('dev'))
+
 app.use(express.json());
+app.use(express.urlencoded({ extended: true}));
 
 
 app.get("/", (req , res) =>{
@@ -22,47 +24,43 @@ app.get("/", (req , res) =>{
 app.get("/list-files", async (req, res) => {
 
     const listFiles = async (dir, baseDir) => {
+        const entries = await fs.promises.readdir(dir, { withFileTypes: true });
+        const files = [];
 
-        const entries = await fs.promises.readdir(dir, {
-            withFileTypes: true
-        });
+        for (const entry of entries) {
+            const fullPath = path.join(dir, entry.name);
+            const relativePath = path.relative(baseDir, fullPath);
 
-        const files = await Promise.all(
-            entries.map(async (entry) => {
+            // Exclude certain directories
+            if (entry.isDirectory() && [ 'node_modules', '.git', 'dist' ].includes(entry.name)) {
+                continue;
+            }
 
-                const fullPath = path.join(dir, entry.name);
+            if (entry.isDirectory()) {
+                files.push(...await listFiles(fullPath, baseDir));
+            } else {
+                files.push(relativePath);
+            }
+        }
 
-                if (entry.isDirectory()) {
-                    return await listFiles(fullPath, baseDir);
-                } else {
-                    return path.relative(baseDir, fullPath);
-                }
-
-            })
-        );
-
-        return files.flat();
-    };
+        return files;
+    }
 
     try {
-
         const files = await listFiles(WORKING_DIR, WORKING_DIR);
-
         res.status(200).json({
-            message: 'Files in working directory',
+            message: 'Files listed successfully',
             files,
         });
-
     } catch (err) {
-
         res.status(500).json({
             message: `Error listing files: ${err.message}`,
             status: 'error',
         });
-
     }
 
 })
+
 
 app.get("/read-files", async (req, res) => {
 
@@ -79,18 +77,18 @@ app.get("/read-files", async (req, res) => {
 
     const results = await Promise.all(
         fileList.map(async (file) => {
-            const filePath = `${WORKING_DIR}/${file}`;
+            const filePath = path.join(WORKING_DIR, file);
 
             try {
                 const content = await fs.promises.readFile(filePath, 'utf-8');
 
                 return {
-                    [filePath]: content
+                    [filePath.replace(WORKING_DIR, '' )]: content,
                 };
 
             } catch (err) {
                 return {
-                    [filePath]: `Error reading file: ${err.message}`
+                    [filePath.replace(WORKING_DIR, '')]: `Error reading file: ${err.message}`,
                 };
             }
         })
