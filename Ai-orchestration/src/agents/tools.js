@@ -3,13 +3,23 @@ import {  tool } from "langchain"
 import * as z from "zod"
 
 
+const AGENT_URL = "http://localhost";
+const AGENT_HOST = "01a28d5a-f84f-76b0-b249-8c59e8b59dc9.agent.localhost";
+
+const config = {
+    headers: {
+        Host: AGENT_HOST
+    }
+};
+
+
 export const listFiles = tool(
     async({ }) =>{
         console.log("==============================================")
         console.log("using list files tool")
         console.log("==============================================")
 
-        const response = await axios.get("http://01a28d5a-f84f-76b0-b249-8c59e8b59dc9.agent.localhost/list-files")
+        const response = await axios.get(`${AGENT_URL}/list-files`, config)
 
         console.log("==============================================")
         console.log("Response from list files tool")
@@ -32,7 +42,8 @@ export const readFiles = tool(
         console.log("using read files tool and files", files);
         console.log("==============================================")
 
-        const response = await axios.get("http://01a28d5a-f84f-76b0-b249-8c59e8b59dc9.agent.localhost/read-files", {
+        const response = await axios.get(`${AGENT_URL}/read-files`, {
+            ...config,
             params: {
                 files: files.join(",")
             }
@@ -61,9 +72,9 @@ export const updateFiles = tool(
         console.log("using update files tool with files", files);
         console.log("==============================================")
 
-        const response = await axios.patch("http://01a28d5a-f84f-76b0-b249-8c59e8b59dc9.agent.localhost/updates-files", {
+        const response = await axios.patch(`${AGENT_URL}/updates-files`, {
             updates: files
-        });
+        }, config);
 
         console.log("==============================================")
         console.log("using update files tool", response.data);
