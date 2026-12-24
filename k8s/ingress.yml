@@ -2,8 +2,10 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: codespace-ingress
+
 spec:
   ingressClassName: nginx
+
   rules:
     - http:
         paths:
@@ -15,10 +17,18 @@ spec:
                 port:
                   number: 80
 
+          - path: /api/ai
+            pathType: Prefix
+            backend:
+              service:
+                name: ai-service
+                port:
+                  number: 80
+
     - host: "*.preview.localhost"
       http:
         paths:
-          - path: "/"
+          - path: /
             pathType: Prefix
             backend:
               service:
@@ -29,11 +39,10 @@ spec:
     - host: "*.agent.localhost"
       http:
         paths:
-          - path: "/"
+          - path: /
             pathType: Prefix
             backend:
               service:
                 name: router-service
                 port:
                   number: 80
-
