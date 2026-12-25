@@ -7,7 +7,15 @@ app.use(morgan('dev'));
 app.use(express.json());
 
 
-app.get("/api/health", (req,res) =>{
+app.get("/api/healthz", (req,res) =>{
+    res.status(200).json({ status: 'ok' });
+});
+
+app.get("/api/ai/healthz", (req,res) =>{
+    res.status(200).json({ status: 'ok' });
+});
+
+app.get("/api/status/healthz", (req,res) =>{
     res.status(200).json({ status: 'ok' });
 });
 

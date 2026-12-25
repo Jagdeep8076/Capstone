@@ -3,30 +3,35 @@ kind: Config
 
 build:
   artifacts:
+  
     - image: ai-orchestration
       context: Ai-orchestration
       docker:
-        dockerfile: Dockerfile
+        dockerfile: dockerfile
+      sync:
+        manual:
+          - src: 'src/**'
+            dest: "app/src"
 
     - image: agent
       context: sandbox/agent
       docker:
-        dockerfile: Dockerfile
+        dockerfile: dockerfile
 
     - image: router
       context: sandbox/router
       docker:
-        dockerfile: Dockerfile
+        dockerfile: dockerfile
 
     - image: sandbox
       context: sandbox/server
       docker:
-        dockerfile: Dockerfile
+        dockerfile: dockerfile
 
     - image: template
-      context: sandbox/template
+      context: sandbox/server/template
       docker:
-        dockerfile: Dockerfile
+        dockerfile: dockerfile
 
 manifests:
   rawYaml:
@@ -37,4 +42,5 @@ manifests:
     - k8s/ingress.yml
     - k8s/router-deployment.yml
     - k8s/router-service.yml
-    - k8s/rbac.yml
+    - k8s/rbac-role.yml
+    - k8s/rbac-rolebinding.yml
