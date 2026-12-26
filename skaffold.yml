@@ -3,15 +3,14 @@ kind: Config
 
 build:
   artifacts:
-  
+
     - image: ai-orchestration
       context: Ai-orchestration
       docker:
         dockerfile: dockerfile
       sync:
-        manual:
-          - src: 'src/**'
-            dest: "app/src"
+        infer:
+          - "src/**"
 
     - image: agent
       context: sandbox/agent
